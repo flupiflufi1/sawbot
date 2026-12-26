@@ -3537,9 +3537,7 @@ end
 function pressAlt()
     setGameKeyState(1, 0); setGameKeyState(0, 0); setGameKeyState(21, 0)
     wait(40)
-    do
-        setVirtualKeyDown(0x12, true); wait(130); setVirtualKeyDown(0x12, false); wait(70)
-    end
+    setGameKeyState(21, 255); wait(130); setGameKeyState(21, 0); wait(70)
 end
 
 local function standoffPoint(px, py, tx, ty, dist)
@@ -3627,11 +3625,9 @@ function CYCLE.buyLegit(pickup, generation, rig, attempt)
                 pickup = liveNow
                 targetZ = liveNow.z or targetZ
                 rig.buyPickup = {x=liveNow.x, y=liveNow.y, z=liveNow.z, id=liveNow.id}
+                pressAlt()
             end
-            setGameKeyState(16, 0)
-            moveTo(pickup.x, pickup.y, targetZ, 400, 0.3,
-                function() return active() and CYCLE.state == "wait_buy" end)
-            nextPress = os.clock() + 0.3
+            nextPress = os.clock() + 0.5
         else
             wait(100)
         end
