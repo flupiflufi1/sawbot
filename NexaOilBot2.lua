@@ -3622,27 +3622,16 @@ function CYCLE.buyLegit(pickup, generation, rig, attempt)
         end
         if CYCLE.state == "wait_buy" and now >= nextPress then
             local px, py = getCharCoordinates(PLAYER_PED)
-            if d2(px, py, pickup.x, pickup.y) > 0.6 then
-                setGameKeyState(16, 0)
-                moveTo(pickup.x, pickup.y, targetZ, 5000, 0.5,
-                    function() return active() and CYCLE.state == "wait_buy" end)
-            else
-                local liveNow = getClosestPickup({3632}, px, py, targetZ, 3.0)
-                if liveNow then
-                    pickup = liveNow
-                    targetZ = liveNow.z or targetZ
-                    rig.buyPickup = {x=liveNow.x, y=liveNow.y, z=liveNow.z, id=liveNow.id}
-                    pressAlt()
-                    setGameKeyState(16, 0)
-                    setVirtualKeyDown(0x0D, true)
-                    wait(50)
-                    setVirtualKeyDown(0x0D, false)
-                    wait(50)
-                else
-                    setGameKeyState(16, 0)
-                end
+            local liveNow = getClosestPickup({3632}, px, py, targetZ, 3.0)
+            if liveNow then
+                pickup = liveNow
+                targetZ = liveNow.z or targetZ
+                rig.buyPickup = {x=liveNow.x, y=liveNow.y, z=liveNow.z, id=liveNow.id}
             end
-            nextPress = os.clock() + 0.7
+            setGameKeyState(16, 0)
+            moveTo(pickup.x, pickup.y, targetZ, 400, 0.3,
+                function() return active() and CYCLE.state == "wait_buy" end)
+            nextPress = os.clock() + 0.3
         else
             wait(100)
         end
