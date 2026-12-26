@@ -3589,11 +3589,19 @@ function CYCLE.buyLegit(pickup, generation, rig)
         if pickup.id then pcall(sampSendPickedUpPickup, pickup.id) end
     end
     if CYCLE.state ~= "wait_buy" and CYCLE.state ~= "buy_wait_chat" then return false end
+    print(string.format('[NexaOilBot] ожидание покупки: пикап id=%s @ %.1f, %.1f',
+        tostring(pickup.id), pickup.x, pickup.y))
     local deadline = os.clock() + 12
     local nextPress = 0
+    local nextNotify = 0
     while active() and (CYCLE.state == "wait_buy" or CYCLE.state == "buy_wait_chat")
         and os.clock() < deadline do
-        if CYCLE.state == "wait_buy" and os.clock() >= nextPress then
+        local now = os.clock()
+        if now >= nextNotify then
+            if pickup.id then pcall(sampSendPickedUpPickup, pickup.id) end
+            nextNotify = now + 0.5
+        end
+        if CYCLE.state == "wait_buy" and now >= nextPress then
             local px, py = getCharCoordinates(PLAYER_PED)
             if d2(px, py, pickup.x, pickup.y) > 0.6 then
                 setGameKeyState(16, 0)
@@ -4860,7 +4868,8 @@ function CEF_AddMoney(amount)
     amount = tonumber(amount) or 0
     if amount == 0 then return end
     if CYCLE and CYCLE.enabled then
-        if amount < 0 and (CYCLE.state == 'wait_buy' or CYCLE.state == 'buy_wait_chat') then
+        if amount < 0 and amount >= -1000000
+            and (CYCLE.state == 'wait_buy' or CYCLE.state == 'buy_wait_chat') then
             CYCLE.confirmPurchase('cef', amount)
         end
         return
@@ -5059,7 +5068,11 @@ function sampev.onShowDialog(id, style, title, b1, b2, text)
         or cleanTitle:find("Покупка бочки", 1, true)
         or (cleanText:find("купить бочку", 1, true) or cleanText:find("Купить бочку", 1, true))
         or cleanText:find("100.0 л", 1, true)
-    
+
+    if isBuyDialog then
+        print(string.format('[NexaOilBot] диалог покупки id=%d state=%s', id, tostring(CYCLE.state)))
+    end
+
     if isBuyDialog and (CYCLE.state == "wait_buy"
         or ((CYCLE.state == "walk_to_buy" or CYCLE.state == "walk_back_buy"
             or CYCLE.state == "buy_wait_chat"))) then
@@ -5096,6 +5109,14 @@ function sampev.onShowDialog(id, style, title, b1, b2, text)
         if foundIdx ~= -1 then
             
             sampSendDialogResponse(id, 1, foundIdx, '')
+            return false
+        end
+        local buying = CYCLE.state == 'wait_buy' or CYCLE.state == 'buy_wait_chat'
+            or CYCLE.state == 'walk_to_buy' or CYCLE.state == 'walk_back_buy'
+        if buying then
+            print(string.format('[NexaOilBot] слот-диалог покупки id=%d state=%s: выбираю слот 1',
+                id, tostring(CYCLE.state)))
+            sampSendDialogResponse(id, 1, 0, '')
             return false
         end
         print(string.format('[NexaOilBot] слоты: нет "%s" (cycleAction=%s)',
