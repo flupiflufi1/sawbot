@@ -3537,7 +3537,6 @@ end
 function pressAlt()
     setGameKeyState(1, 0); setGameKeyState(0, 0); setGameKeyState(21, 0)
     wait(40)
-    setGameKeyState(21, 255); wait(130); setGameKeyState(21, 0); wait(70)
 end
 
 local function standoffPoint(px, py, tx, ty, dist)
@@ -3874,6 +3873,7 @@ end
 
 function CYCLE_Stop(reason)
     OWN.menuExit, OWN.expectedVehicleExit, OWN.vehicleExitEventAt = nil, false, 0
+    for _, k in ipairs({0, 1, 14, 16, 21}) do pcall(setGameKeyState, k, 0) end
     CYCLE.generation = CYCLE.generation + 1
     releaseMenuKey()
     windowKeys.release()
