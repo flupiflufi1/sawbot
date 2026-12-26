@@ -3596,6 +3596,21 @@ function CYCLE.buyLegit(pickup, generation, rig, attempt)
         return false
     end
     if walking() then
+        local px, py, pz = getCharCoordinates(PLAYER_PED)
+        if pz - targetZ > 1.0 then
+            print(string.format('[NexaOilBot] спуск к пикапу: pz=%.2f pickupZ=%.2f', pz, targetZ))
+            local dx, dy = pickup.x - px, pickup.y - py
+            local dd = math.sqrt(dx * dx + dy * dy)
+            local ex, ey = pickup.x, pickup.y
+            if dd > 0.01 then ex = pickup.x + dx / dd * 2.5; ey = pickup.y + dy / dd * 2.5 end
+            moveTo(ex, ey, targetZ, 8000, 0.8,
+                function() return active() and walking() end)
+            wait(400)
+            moveTo(pickup.x, pickup.y, targetZ, 8000, 0.5,
+                function() return active() and walking() end)
+        end
+    end
+    if walking() then
         local px, py = getCharCoordinates(PLAYER_PED)
         if d2(px, py, pickup.x, pickup.y) > 0.75 then
             CYCLE_Stop('Не дошёл до пикапа покупки')
@@ -3625,9 +3640,11 @@ function CYCLE.buyLegit(pickup, generation, rig, attempt)
                 pickup = liveNow
                 targetZ = liveNow.z or targetZ
                 rig.buyPickup = {x=liveNow.x, y=liveNow.y, z=liveNow.z, id=liveNow.id}
-                pressAlt()
             end
-            nextPress = os.clock() + 0.5
+            setGameKeyState(16, 0)
+            moveTo(pickup.x, pickup.y, targetZ, 400, 0.3,
+                function() return active() and CYCLE.state == "wait_buy" end)
+            nextPress = os.clock() + 0.3
         else
             wait(100)
         end
@@ -4213,20 +4230,17 @@ function CYCLE_AfterBuy()
             and (CYCLE.state == 'wait_load' or CYCLE.state == 'load_wait_chat')
             and os.clock() < deadline do
             if not markerStable() then CYCLE.reopenLoadMenu(generation, rig); return end
-            if putPickup.id and type(sampSendPickedUpPickup) == 'function' then
+            local dialogOpen = type(sampIsDialogActive) == 'function' and sampIsDialogActive()
+            if not dialogOpen and putPickup.id and type(sampSendPickedUpPickup) == 'function' then
                 pcall(sampSendPickedUpPickup, putPickup.id)
             end
             wait(120)
             if CYCLE.state ~= 'wait_load' and CYCLE.state ~= 'load_wait_chat' then break end
             if not CYCLE.carrying then break end
-            pressAlt()
-            if CYCLE.state ~= 'wait_load' and CYCLE.state ~= 'load_wait_chat' then break end
-            if not CYCLE.carrying then break end
-            setGameKeyState(16, 0)
-            setVirtualKeyDown(0x0D, true)
-            wait(50)
-            setVirtualKeyDown(0x0D, false)
-            wait(500)
+            if not dialogOpen then
+                setGameKeyState(16, 0)
+                wait(380)
+            end
         end
         if not CYCLE.enabled or CYCLE.generation ~= generation or CYCLE.rig ~= rig then return end
         if type(sampIsDialogActive) == 'function' and sampIsDialogActive() then
