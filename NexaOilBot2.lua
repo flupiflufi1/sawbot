@@ -3633,6 +3633,11 @@ function CYCLE.buyLegit(pickup, generation, rig, attempt)
                     targetZ = liveNow.z or targetZ
                     rig.buyPickup = {x=liveNow.x, y=liveNow.y, z=liveNow.z, id=liveNow.id}
                     pressAlt()
+                    setGameKeyState(16, 0)
+                    setVirtualKeyDown(0x0D, true)
+                    wait(50)
+                    setVirtualKeyDown(0x0D, false)
+                    wait(50)
                 else
                     setGameKeyState(16, 0)
                 end
