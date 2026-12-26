@@ -4925,6 +4925,8 @@ function onReceivePacket(id, bs)
 end
 
 function sampev.onShowDialog(id, style, title, b1, b2, text)
+    print(string.format('[NexaOilBot][Dialog Info] ID: %s, Style: %s, Title: %s, Btn1: %s, Btn2: %s',
+        tostring(id), tostring(style), stripColors(title), stripColors(b1), stripColors(b2)))
     local cleanText  = stripColors(text  or '')
     local cleanTitle = stripColors(title or '')
     if id == 19999 and cleanText:find("Вы были кикнуты", 1, true) then
