@@ -3542,14 +3542,33 @@ function pressAlt()
     end
 end
 
-function CYCLE.buyLegit(pickup, generation, rig)
+local function standoffPoint(px, py, tx, ty, dist)
+    local dx, dy = tx - px, ty - py
+    local d = math.sqrt(dx * dx + dy * dy)
+    if d <= dist or d < 0.001 then return tx, ty end
+    return tx - dx / d * dist, ty - dy / d * dist
+end
+
+function CYCLE.buyLegit(pickup, generation, rig, attempt)
+    attempt = attempt or 1
     local function active()
         return CYCLE.enabled and CYCLE.generation == generation and CYCLE.rig == rig
     end
     local function walking()
         return CYCLE.state == "walk_to_buy" or CYCLE.state == "walk_back_buy"
     end
+    local walkState = CYCLE.state
     local targetZ = pickup.z or 0
+    if not active() then return false end
+    if CYCLE.state == "buy_confirmed" then return true end
+    local ax, ay = getCharCoordinates(PLAYER_PED)
+    if d2(ax, ay, pickup.x, pickup.y) > 12 then
+        local sx, sy = standoffPoint(ax, ay, pickup.x, pickup.y, 10)
+        msg(string.format('Безопасный подход к покупке (~10 м), попытка %d/3', attempt))
+        moveTo(sx, sy, targetZ, 15000, 1.0,
+            function() return active() and walking() end)
+        wait(700)
+    end
     for _ = 1, 2 do
         if not active() or not walking() then break end
         local reached = moveTo(pickup.x, pickup.y, targetZ, 12000, 0.5,
@@ -3589,8 +3608,8 @@ function CYCLE.buyLegit(pickup, generation, rig)
         if pickup.id then pcall(sampSendPickedUpPickup, pickup.id) end
     end
     if CYCLE.state ~= "wait_buy" and CYCLE.state ~= "buy_wait_chat" then return false end
-    print(string.format('[NexaOilBot] ожидание покупки: пикап id=%s @ %.1f, %.1f',
-        tostring(pickup.id), pickup.x, pickup.y))
+    print(string.format('[NexaOilBot] ожидание покупки: пикап id=%s @ %.1f, %.1f (попытка %d/3)',
+        tostring(pickup.id), pickup.x, pickup.y, attempt))
     local deadline = os.clock() + 12
     local nextPress = 0
     local nextNotify = 0
@@ -3624,7 +3643,22 @@ function CYCLE.buyLegit(pickup, generation, rig)
         end
     end
     if active() and (CYCLE.state == "wait_buy" or CYCLE.state == "buy_wait_chat") then
-        CYCLE_Stop('Покупка не подтверждена за 12 секунд')
+        if attempt < 3 then
+            msg(string.format('Покупка не подтверждена, отхожу на ~10 м и повторяю (%d/3)', attempt))
+            CYCLE.state = walkState
+            if type(sampIsDialogActive) == 'function' and sampIsDialogActive() then
+                pcall(sampCloseCurrentDialogWithButton, 0)
+                wait(300)
+            end
+            local rx, ry = getCharCoordinates(PLAYER_PED)
+            local sx, sy = standoffPoint(rx, ry, pickup.x, pickup.y, 10)
+            setGameKeyState(16, 0)
+            moveTo(sx, sy, targetZ, 10000, 1.0,
+                function() return active() and walking() end)
+            wait(1000)
+            return CYCLE.buyLegit(pickup, generation, rig, attempt + 1)
+        end
+        CYCLE_Stop('Покупка не подтверждена после 3 попыток')
         return false
     end
     return active()
